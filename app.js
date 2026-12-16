@@ -135,7 +135,7 @@ function normalizeOrder(){ sortedByOrder().forEach((b,i)=>{ b.order=i; }); }
 function bribeNames(b){
   const names = new Set(detectNamesInText(b.text).keys());
   for(const n of state.manualNames){
-    if(new RegExp("(^|[^\\p{L}])"+n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"([^\\p{L}]|$)","u").test(b.text)) names.add(n);
+    if(new RegExp("(^|[^\\p{L}])"+n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"([^\\p{L}]|$)","iu").test(b.text)) names.add(n);
   }
   for(const n of state.ignoredNames) names.delete(n);
   return names;
@@ -303,13 +303,22 @@ function splitSentences(text){
 }
 function extractPortrait(name, bribes){
   const physical = [], character = [], physWords = new Set(), traitWords = new Set();
-  const nameRe = new RegExp("(^|[^\\p{L}])"+name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"([^\\p{L}]|$)","u");
+  const nameRe = new RegExp("(^|[^\\p{L}])"+name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"([^\\p{L}]|$)","iu");
   for(const b of bribes){
+    // Bribe consacrée à un seul personnage : même les phrases sans son
+    // prénom (« 80 ans et très lent… ») parlent de lui.
+    const here = detectNamesInText((b.title||"")+" "+b.text);
+    const solo = here.size === 1 && [...here.keys()][0].toLowerCase() === name.toLowerCase();
     for(const sentence of splitSentences(b.text)){
-      if(!nameRe.test(sentence)) continue;
-      const flat = stripAccents(sentence);
-      const phys = PHYSICAL_STEMS.filter(s=>flat.includes(s));
-      const traits = TRAIT_STEMS.filter(s=>flat.includes(s));
+      if(!solo && !nameRe.test(sentence)) continue;
+      const words = stripAccents(sentence).match(/[a-z]+/g) || [];
+      // Racine en début de mot (« admir » → admiratif), mais jamais au
+      // milieu (« tendre » ne doit pas sortir de « attendre ») ; les
+      // racines courtes ou ambiguës exigent le mot exact.
+      const matchStem = stem => words.some(w =>
+        (stem.length <= 4 || stem === "regard") ? w === stem : w.startsWith(stem));
+      const phys = PHYSICAL_STEMS.filter(matchStem);
+      const traits = TRAIT_STEMS.filter(matchStem);
       if(phys.length){ physical.push(sentence); phys.forEach(w=>physWords.add(w)); }
       if(traits.length){ character.push(sentence); traits.forEach(w=>traitWords.add(w)); }
     }
