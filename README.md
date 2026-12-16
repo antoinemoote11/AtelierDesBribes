@@ -12,3 +12,6 @@ fragments (personnages, lieux, idées), export du texte assemblé et sauvegarde.
 
 Hébergement : GitHub Pages (branche `main`, dossier racine).
 Chaque push met l'appli à jour automatiquement chez l'utilisatrice.
+
+Version 1.2 : portraits automatiques des personnages (physique et caractère
+repérés dans les bribes) et pages de lieux et thèmes repérés automatiquement.
