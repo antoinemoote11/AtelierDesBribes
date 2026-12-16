@@ -151,6 +151,50 @@ function getPeople(){
   }
   return [...map.values()].sort((a,b)=>b.count-a.count || a.name.localeCompare(b.name,"fr"));
 }
+/* Lieux repérés : noms de lieux connus dans les textes + étiquettes.
+   Même principe que les personnages : des règles, pas de compréhension. */
+const PLACE_NOUNS = {
+  gare:"Gare", phare:"Phare", foret:"Forêt", village:"Village", maison:"Maison",
+  chateau:"Château", ecole:"École", hopital:"Hôpital", cafe:"Café", plage:"Plage",
+  montagne:"Montagne", riviere:"Rivière", pont:"Pont", rue:"Rue", marche:"Marché",
+  eglise:"Église", auberge:"Auberge", bibliotheque:"Bibliothèque", jardin:"Jardin",
+  port:"Port", ile:"Île", grotte:"Grotte", tour:"Tour", palais:"Palais", ferme:"Ferme",
+  moulin:"Moulin", lac:"Lac", mer:"Mer", plaine:"Plaine", vallee:"Vallée",
+  colline:"Colline", desert:"Désert", cimetiere:"Cimetière", theatre:"Théâtre",
+  musee:"Musée", hotel:"Hôtel", restaurant:"Restaurant", boulangerie:"Boulangerie",
+  librairie:"Librairie", quai:"Quai", place:"Place", parc:"Parc", bois:"Bois",
+  champ:"Champ", prairie:"Prairie", falaise:"Falaise", cascade:"Cascade",
+  fontaine:"Fontaine", abbaye:"Abbaye", manoir:"Manoir", cabane:"Cabane",
+  atelier:"Atelier", prison:"Prison", temple:"Temple", chapelle:"Chapelle",
+  ruines:"Ruines", source:"Source", cave:"Cave", grenier:"Grenier", cuisine:"Cuisine",
+  chambre:"Chambre", salon:"Salon", couloir:"Couloir", escalier:"Escalier"
+};
+function extractPlaces(text){
+  const flat = " " + stripAccents(text||"").replace(/[^a-z]+/g," ") + " ";
+  const found = [];
+  for(const [stem,label] of Object.entries(PLACE_NOUNS)){
+    if(flat.includes(" "+stem+" ") || flat.includes(" "+stem+"s ")) found.push(label);
+  }
+  return found;
+}
+function getPlaces(){
+  const map = new Map();
+  const add = (name, bribe, fromTag) => {
+    if(!map.has(name)) map.set(name,{ name, bribes:new Set(), fromTag:false });
+    const p = map.get(name); p.bribes.add(bribe.id); if(fromTag) p.fromTag = true;
+  };
+  for(const b of state.bribes){
+    for(const place of extractPlaces(b.text)) add(place, b, false);
+    for(const tag of (b.tags||[])){
+      const label = PLACE_NOUNS[stripAccents(tag)] ||
+        (tag.charAt(0).toUpperCase() + tag.slice(1));
+      add(label, b, true);
+    }
+  }
+  return [...map.values()]
+    .map(p=>({ name:p.name, count:p.bribes.size, bribes:[...p.bribes], fromTag:p.fromTag }))
+    .sort((a,b)=>b.count-a.count || a.name.localeCompare(b.name,"fr"));
+}
 function linkScore(a,b){
   const namesA = bribeNames(a), namesB = bribeNames(b);
   const sharedNames = [...namesA].filter(n=>namesB.has(n));
@@ -360,6 +404,47 @@ function renderPeople(){
   }).join("");
   document.querySelectorAll("[data-person]").forEach(el=>
     el.addEventListener("click",()=>openPerson(el.dataset.person)));
+  const places = getPlaces();
+  $("places-list").innerHTML = places.map(p=>`
+    <button type="button" class="person-row" data-place="${esc(p.name)}">
+      <span class="avatar place-avatar">⌂</span>
+      <span class="grow"><strong>${esc(p.name)}</strong><br>
+      <span class="count">${p.count} bribe${p.count>1?"s":""}${p.fromTag?" · étiquette":" · repéré dans les textes"}</span></span>
+      <span aria-hidden="true">›</span></button>`).join("") ||
+    `<p class="hint">Aucun lieu repéré pour l'instant.</p>`;
+  document.querySelectorAll("[data-place]").forEach(el=>
+    el.addEventListener("click",()=>openPlace(el.dataset.place)));
+}
+let currentPlace = null;
+function openPlace(name){
+  currentPlace = name; currentPerson = null;
+  const p = getPlaces().find(x=>x.name===name);
+  const bribes = p ? p.bribes.map(id=>state.bribes.find(b=>b.id===id)).filter(Boolean) : [];
+  const stem = stripAccents(name);
+  const sentences = [];
+  for(const b of bribes){
+    for(const s of splitSentences(b.text)){
+      if(stripAccents(s).includes(stem)) sentences.push(s);
+    }
+  }
+  $("person-title").textContent = name;
+  $("person-meta").textContent = `${bribes.length} bribe${bribes.length>1?"s":""} dans ce lieu ou sur ce thème`;
+  $("person-portrait").innerHTML = sentences.length
+    ? `<div class="portrait-box"><h3>Ce que tes bribes en disent</h3>${
+        [...new Set(sentences)].slice(0,6).map(s=>`<blockquote>${esc(s)}</blockquote>`).join("")}</div>`
+    : `<div class="portrait-box"><h3>Ce que tes bribes en disent</h3>
+       <p class="hint">Repéré via tes étiquettes : les descriptions apparaîtront ici quand tes phrases nommeront ce lieu.</p></div>`;
+  $("person-ai").hidden = true;
+  $("person-ignore").hidden = true;
+  $("person-notes").value = state.nameNotes["lieu:"+name] || "";
+  $("person-bribes").innerHTML = bribes.map(b=>`
+    <article class="bribe-card" data-person-bribe="${b.id}">
+      <h3>${esc(titleOf(b))}</h3><p class="bribe-text clamped">${esc(b.text)}</p>
+    </article>`).join("") || `<p class="hint">Pas encore de bribe ici.</p>`;
+  document.querySelectorAll("[data-person-bribe]").forEach(el=>el.addEventListener("click",()=>{
+    $("person-overlay").hidden = true; openEditor(el.dataset.personBribe);
+  }));
+  $("person-overlay").hidden = false;
 }
 function renderFil(){
   const list = sortedByOrder();
@@ -495,7 +580,9 @@ function saveEditor(){
 
 /* ---------- Fiche personnage ---------- */
 function openPerson(name){
-  currentPerson = name;
+  currentPerson = name; currentPlace = null;
+  $("person-ai").hidden = false;
+  $("person-ignore").hidden = false;
   const p = getPeople().find(x=>x.name===name);
   $("person-title").textContent = name;
   const rel = p ? [...p.relations.entries()].sort((a,b)=>b[1]-a[1]).map(r=>r[0]).join(", ") : "";
@@ -519,7 +606,11 @@ function closePerson(saveNotes){
     state.nameNotes[currentPerson] = $("person-notes").value;
     saveState();
   }
-  $("person-overlay").hidden = true; currentPerson = null; render();
+  if(saveNotes && currentPlace){
+    state.nameNotes["lieu:"+currentPlace] = $("person-notes").value;
+    saveState();
+  }
+  $("person-overlay").hidden = true; currentPerson = null; currentPlace = null; render();
 }
 
 /* ---------- Export / import ---------- */
@@ -779,5 +870,5 @@ if(typeof document !== "undefined"){
   document.addEventListener("DOMContentLoaded", init);
 }
 if(typeof module !== "undefined" && module.exports){
-  module.exports = { detectNamesInText, keywordsOf, levenshtein, stripAccents, extractPortrait, splitSentences };
+  module.exports = { detectNamesInText, keywordsOf, levenshtein, stripAccents, extractPortrait, splitSentences, extractPlaces };
 }

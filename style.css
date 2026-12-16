@@ -163,3 +163,5 @@ textarea{line-height:1.55; resize:vertical}
 .portrait-box blockquote{margin:6px 0;padding:8px 12px;border-left:3px solid var(--gold);background:var(--paper);border-radius:0 10px 10px 0;font-style:italic;line-height:1.5}
 .trait-chip{display:inline-block;background:#efe4f2;color:var(--plum);border-radius:999px;padding:3px 10px;font-size:.8rem;font-weight:600;margin:2px 4px 2px 0}
 .trait-chip.phys{background:var(--gold-soft);color:#7a5410}
+.section-title{margin:28px 0 4px;font-size:1.2rem}
+.place-avatar{background:linear-gradient(135deg,#2f5d3a,var(--gold))}
