@@ -15,3 +15,4 @@ Chaque push met l'appli à jour automatiquement chez l'utilisatrice.
 
 Version 1.2 : portraits automatiques des personnages (physique et caractère
 repérés dans les bribes) et pages de lieux et thèmes repérés automatiquement.
+Version 1.2.1 : correctif d'affichage (fenêtres masquées).
