@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Atelier des Bribes</title>
+<meta name="description" content="Tes bribes d'histoire, reliées entre elles : personnages, fil de l'histoire et analyse.">
+<meta name="theme-color" content="#4a2b45">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bribes">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>Atelier des Bribes</h1>
+    <p id="subtitle">Tes fragments d'histoire, reliés entre eux.</p>
+  </div>
+  <button id="btn-add-top" class="btn btn-gold" type="button">+ Bribe</button>
+</header>
+
+<div id="install-banner" class="install-banner" hidden>
+  <strong>Installe l'appli sur ton iPhone :</strong>
+  touche <em>Partager</em> dans Safari, puis <em>« Sur l'écran d'accueil »</em>.
+  Ensuite, tu passeras uniquement par son icône.
+  <button id="install-close" type="button" aria-label="Fermer">×</button>
+</div>
+
+<main id="main">
+  <!-- BRIBES -->
+  <section id="view-bribes" class="view">
+    <div class="search-row">
+      <input id="search" type="search" placeholder="Rechercher une bribe, un prénom, un lieu…" autocomplete="off">
+    </div>
+    <div id="tag-filter" class="chips"></div>
+    <div id="bribes-list"></div>
+    <div id="bribes-empty" class="empty" hidden>
+      <p class="empty-title">Aucune bribe pour l'instant.</p>
+      <p>Note ta première idée, une scène, un bout de dialogue… L'appli repérera les prénoms et reliera les fragments entre eux.</p>
+      <button id="btn-example" class="btn btn-soft" type="button">Charger un exemple pour essayer</button>
+    </div>
+  </section>
+
+  <!-- PERSONNAGES -->
+  <section id="view-personnages" class="view" hidden>
+    <p class="hint">Les prénoms sont repérés automatiquement dans tes bribes. Touche un personnage pour voir ses scènes, ajouter des notes ou corriger la détection.</p>
+    <div class="inline-form">
+      <input id="manual-name" type="text" placeholder="Ajouter un personnage à la main…" autocomplete="off">
+      <button id="btn-manual-name" class="btn btn-soft" type="button">Ajouter</button>
+    </div>
+    <div id="people-list"></div>
+    <div id="people-empty" class="empty" hidden>
+      <p class="empty-title">Pas encore de personnage repéré.</p>
+      <p>Écris quelques bribes avec des prénoms (avec une majuscule), ils apparaîtront ici.</p>
+    </div>
+  </section>
+
+  <!-- FIL -->
+  <section id="view-fil" class="view" hidden>
+    <p class="hint">L'ordre de ton histoire. Utilise les flèches pour déplacer une bribe, attribue-lui un chapitre dans son édition, puis lis ou exporte le texte assemblé.</p>
+    <div class="actions-row">
+      <button id="btn-assembled" class="btn btn-soft" type="button">Lire le texte assemblé</button>
+      <button id="btn-export-txt" class="btn btn-soft" type="button">Exporter (.txt)</button>
+      <button id="btn-copy-txt" class="btn btn-soft" type="button">Copier le texte</button>
+    </div>
+    <div id="fil-list"></div>
+    <article id="assembled" class="assembled" hidden></article>
+  </section>
+
+  <!-- ANALYSE -->
+  <section id="view-analyse" class="view" hidden>
+    <div id="analysis"></div>
+    <div class="card">
+      <h2>Analyse IA (en option)</h2>
+      <p class="hint">L'analyse ci-dessus fonctionne hors ligne, sur ton téléphone. Si tu veux une lecture plus poussée (résumé, chronologie, incohérences, idées de transition), tu peux envoyer tes bribes à une IA en ligne avec ta propre clé API, saisie dans les Réglages. Sans clé, tu peux aussi copier le dossier complet et le coller dans l'IA de ton choix.</p>
+      <div class="actions-row">
+        <button id="btn-ai-run" class="btn btn-gold" type="button">Analyser avec l'IA</button>
+        <button id="btn-ai-copy" class="btn btn-soft" type="button">Copier le dossier pour une IA</button>
+      </div>
+      <div id="ai-result" class="ai-result" hidden></div>
+    </div>
+  </section>
+
+  <!-- RÉGLAGES -->
+  <section id="view-reglages" class="view" hidden>
+    <div class="card">
+      <h2>Personnalisation</h2>
+      <label>Ton prénom (pour l'écran d'accueil)
+        <input id="set-author" type="text" placeholder="Ex. : Léa" autocomplete="off">
+      </label>
+      <button id="btn-save-author" class="btn btn-soft" type="button">Enregistrer</button>
+    </div>
+    <div class="card">
+      <h2>Sauvegarde</h2>
+      <p class="hint">Tes bribes vivent uniquement sur ce téléphone. Exporte une sauvegarde de temps en temps et garde-la ailleurs (Fichiers, iCloud, e-mail…) : c'est ton filet de sécurité.</p>
+      <div class="actions-row">
+        <button id="btn-backup" class="btn btn-gold" type="button">Exporter la sauvegarde</button>
+        <label class="btn btn-soft file-label">Importer une sauvegarde
+          <input id="import-file" type="file" accept="application/json,.json" hidden>
+        </label>
+      </div>
+      <p id="backup-status" class="hint"></p>
+    </div>
+    <div class="card">
+      <h2>IA en ligne (optionnel)</h2>
+      <p class="hint">Sans clé, tout fonctionne hors ligne. Avec une clé, le bouton « Analyser avec l'IA » enverra tes bribes au fournisseur choisi. La clé reste stockée sur ce téléphone, ne la partage pas.</p>
+      <label>Fournisseur
+        <select id="set-ai-provider">
+          <option value="gemini">Google Gemini</option>
+          <option value="openai">OpenAI</option>
+        </select>
+      </label>
+      <label>Clé API
+        <input id="set-ai-key" type="password" placeholder="Colle ta clé ici" autocomplete="off">
+      </label>
+      <label>Modèle (laisse vide pour le modèle par défaut)
+        <input id="set-ai-model" type="text" placeholder="" autocomplete="off">
+      </label>
+      <div class="actions-row">
+        <button id="btn-save-ai" class="btn btn-soft" type="button">Enregistrer</button>
+        <button id="btn-clear-ai" class="btn btn-danger-soft" type="button">Effacer la clé</button>
+      </div>
+      <p id="ai-status" class="hint"></p>
+    </div>
+    <div class="card">
+      <h2>À propos</h2>
+      <p class="hint">Atelier des Bribes v1.1 — tes textes t'appartiennent, l'appli organise et suggère, elle ne réécrit jamais sans ton accord.</p>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar" aria-label="Navigation">
+  <button type="button" data-view="bribes" class="tab active"><span class="tab-icon">✎</span>Bribes</button>
+  <button type="button" data-view="personnages" class="tab"><span class="tab-icon">♟</span>Personnages</button>
+  <button type="button" data-view="fil" class="tab"><span class="tab-icon">☰</span>Fil</button>
+  <button type="button" data-view="analyse" class="tab"><span class="tab-icon">✦</span>Analyse</button>
+  <button type="button" data-view="reglages" class="tab"><span class="tab-icon">⚙</span>Réglages</button>
+</nav>
+
+<!-- Édition d'une bribe -->
+<div id="editor-overlay" class="overlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="editor-title">
+    <h2 id="editor-title">Nouvelle bribe</h2>
+    <label>Titre (optionnel)
+      <input id="ed-title" type="text" placeholder="Ex. : La rencontre à la gare" autocomplete="off">
+    </label>
+    <label>Texte
+      <textarea id="ed-text" rows="9" placeholder="Écris ton fragment d'histoire…"></textarea>
+    </label>
+    <label>Étiquettes (lieux, thèmes… séparées par des virgules)
+      <input id="ed-tags" type="text" placeholder="Ex. : gare, nuit, secret" autocomplete="off">
+    </label>
+    <label>Chapitre (optionnel)
+      <input id="ed-chapter" type="text" placeholder="Ex. : Chapitre 1" autocomplete="off">
+    </label>
+    <div class="actions-row sheet-actions">
+      <button id="ed-delete" class="btn btn-danger-soft" type="button" hidden>Supprimer</button>
+      <span class="spacer"></span>
+      <button id="ed-cancel" class="btn btn-soft" type="button">Annuler</button>
+      <button id="ed-save" class="btn btn-gold" type="button">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Fiche personnage -->
+<div id="person-overlay" class="overlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="person-title">
+    <h2 id="person-title"></h2>
+    <p id="person-meta" class="hint"></p>
+    <div id="person-portrait"></div>
+    <div class="actions-row">
+      <button id="person-ai" class="btn btn-soft" type="button">Portrait IA (si clé ajoutée)</button>
+    </div>
+    <label>Notes sur ce personnage
+      <textarea id="person-notes" rows="4" placeholder="Caractère, passé, secrets, relations…"></textarea>
+    </label>
+    <h3>Ses bribes</h3>
+    <div id="person-bribes"></div>
+    <div class="actions-row sheet-actions">
+      <button id="person-ignore" class="btn btn-danger-soft" type="button">Ce n'est pas un personnage</button>
+      <span class="spacer"></span>
+      <button id="person-close" class="btn btn-gold" type="button">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
