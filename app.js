@@ -39,25 +39,32 @@ function titleOf(b){ return (b.title && b.title.trim()) || (b.text.trim().split(
 function detectNamesInText(text){
   const found = new Map();
   if(!text) return found;
-  const re = /[\p{Lu}][\p{Ll}]+(?:[-'][\p{Lu}][\p{Ll}]+)?/gu;
+  const re = /[\p{Lu}][\p{Ll}]+(?:[-'][\p{Lu}][\p{Ll}]+)?|[\p{Lu}]{2,}(?:-[\p{Lu}]{2,})?/gu;
   let m;
   while((m = re.exec(text)) !== null){
-    const name = m[0];
+    const raw = m[0];
+    // Un prénom écrit TOUT EN MAJUSCULES (BERNARD, BOB) est un signal fort :
+    // on le normalise en « Bernard », « Bob ».
+    const allCaps = raw === raw.toUpperCase() && raw !== raw.toLowerCase();
+    const name = allCaps
+      ? raw.split("-").map(part => part.charAt(0) + part.slice(1).toLowerCase()).join("-")
+      : raw;
     if(STOP_NAMES.has(name)) continue;
     // Début de phrase ? On regarde le caractère significatif précédent.
     let i = m.index - 1;
     while(i >= 0 && (text[i] === " " || text[i] === "\t")) i--;
     const prev = i >= 0 ? text[i] : "";
     const sentenceStart = i < 0 || ".!?…\n:;«\"“".includes(prev);
-    const rec = found.get(name) || { total:0, mid:0 };
+    const rec = found.get(name) || { total:0, mid:0, strong:0 };
     rec.total++;
     if(!sentenceStart) rec.mid++;
+    if(allCaps) rec.strong++;
     found.set(name, rec);
   }
   // Retenir : vu au milieu d'une phrase, au moins 2 fois en début de phrase,
   // ou prénom fréquent connu.
   for(const [name, rec] of [...found]){
-    if(rec.mid === 0 && rec.total < 2 && !COMMON_NAMES.has(name.split("-")[0])) found.delete(name);
+    if(rec.mid === 0 && rec.strong === 0 && rec.total < 2 && !COMMON_NAMES.has(name.split("-")[0])) found.delete(name);
   }
   return found;
 }
@@ -70,7 +77,11 @@ const COMMON_NAMES = new Set((
   "Gabriel Raphaël Louis Noah Jules Adam Arthur Lucas Hugo Nathan Ethan Maël Liam Paul " +
   "Antoine Thomas Alexandre Nicolas Julien Pierre Jean François Michel Philippe Laurent " +
   "Olivier Stéphane David Christophe Sébastien Mathieu Vincent Guillaume Maxime Hugo " +
-  "Finn Liam Noah Éthan Sacha Aaron Timéo Gabin Louis Raphaël Jules Adam Arthur"
+  "Finn Liam Noah Éthan Sacha Aaron Timéo Gabin Louis Raphaël Jules Adam Arthur " +
+  "Bernard Gérard Alain Patrick Daniel Jacques Henri René André Muse Georges Robert Marcel " +
+  "Roger Guy Christian Francis Bruno Thierry Éric Frédéric Pascal Denis Gilles Yves Joël Serge " +
+  "Dominique Patricia Martine Catherine Françoise Monique Brigitte Véronique Sandrine Valérie " +
+  "Corinne Christine Béatrice Hélène Anne Claire Bob Tom Sam Léo Max Ben Dan Kim"
 ).split(/\s+/));
 
 function keywordsOf(text){
@@ -269,7 +280,7 @@ const TRAIT_STEMS = [
   "patient","impatient","discret","bavard","solitaire","genereu","egoiste","loyal",
   "menteur","menteuse","honnete","sensible","tetu","obstine","calme","nerveu","impulsif",
   "prudent","audacieu","melancolique","optimiste","pessimiste","mysterieu","charmant",
-  "froid","froide","chaleureu","protecteur","protectrice","independant","fragile",
+  "lent","lente","admir","retard","distrait","ponctuel","froid","froide","chaleureu","protecteur","protectrice","independant","fragile",
   "fort","forte","faible","malin","maligne","naif","naive","sage","rebelle","tendre",
   "dur","dure","amer","amere","heureu","malheureu","inquiet","rassur","confiant","mefiant"
 ];

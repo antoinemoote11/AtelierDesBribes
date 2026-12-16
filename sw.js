@@ -1,9 +1,9 @@
 /* Atelier des Bribes — hors ligne.
    Stratégie : réseau d'abord pour les mises à jour, cache en secours
    (l'appli reste utilisable sans connexion, données dans localStorage). */
-const CACHE = "atelier-bribes-v1.2.2";
+const CACHE = "atelier-bribes-v1.2.3";
 const SHELL = [
-  ".", "index.html", "style.css?v=1.2.2", "app.js?v=1.2.2", "manifest.webmanifest",
+  ".", "index.html", "style.css?v=1.2.3", "app.js?v=1.2.3", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"
 ];
 
